@@ -17,11 +17,12 @@ threading.Thread(target=lambda: HTTPServer(("0.0.0.0", int(os.environ.get("PORT"
 
 TOKEN = os.environ["BOT_TOKEN"]
 user_mode = {}
+HEAD = {"User-Agent": "Mozilla/5.0"}
 
 def tarjima(t):
     try:
         url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=en&dt=t&q=" + quote(t)
-        r = requests.get(url, timeout=20).json()
+        r = requests.get(url, timeout=20, headers=HEAD).json()
         return "".join(x[0] for x in r[0])
     except Exception:
         return t
@@ -34,11 +35,18 @@ STYLES = {
 }
 
 def rasm_ol(prompt):
-    for i in range(3):
-        url = f"https://image.pollinations.ai/prompt/{quote(prompt)}?width=768&height=1152&model=flux&enhance=true&seed={random.randint(1,999999)}"
-        r = requests.get(url, timeout=90)
-        if r.status_code == 200 and len(r.content) > 10000:
-            return r.content
+    usullar = [
+        f"https://image.pollinations.ai/prompt/{quote(prompt)}?width=1024&height=1536&model=flux&seed={random.randint(1,999999)}",
+        f"https://image.pollinations.ai/prompt/{quote(prompt)}?width=768&height=1152&model=turbo&seed={random.randint(1,999999)}",
+        f"https://image.pollinations.ai/prompt/{quote(prompt)}?seed={random.randint(1,999999)}",
+    ]
+    for url in usullar:
+        try:
+            r = requests.get(url, timeout=90, headers=HEAD)
+            if r.status_code == 200 and len(r.content) > 10000:
+                return r.content
+        except Exception:
+            pass
     raise Exception("rasm kelmadi")
 
 def main_menu():
