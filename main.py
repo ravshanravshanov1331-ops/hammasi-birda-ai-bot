@@ -1,9 +1,19 @@
-import os
-import random
+import os, random, asyncio, io, threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import quote
 import requests
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import Application, CallbackQueryHandler, CommandHandler, ContextTypes, MessageHandler, filters
+
+class H(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(b"Bot ishlayapti")
+    def log_message(self, *a):
+        pass
+
+threading.Thread(target=lambda: HTTPServer(("0.0.0.0", int(os.environ.get("PORT", 10000))), H).serve_forever(), daemon=True).start()
 
 TOKEN = os.environ["BOT_TOKEN"]
 user_mode = {}
@@ -19,15 +29,22 @@ def tarjima(t):
 STYLES = {
     "real": ("📸 Realistik", "ultra realistic photo, 8k"),
     "anime": ("🌸 Anime", "beautiful anime style, detailed"),
-    "cartoon": ("🧸 Multfilm", "3d cartoon pixar style, cute"),
+    "cartoon": ("🧸 Multfilm", "3d cartoon style, cute"),
     "hero": ("🚀 Superqahramon", "superhero movie style, cinematic"),
 }
+
+def rasm_ol(prompt):
+    for i in range(3):
+        url = f"https://image.pollinations.ai/prompt/{quote(prompt)}?width=768&height=1152&model=flux&enhance=true&seed={random.randint(1,999999)}"
+        r = requests.get(url, timeout=90)
+        if r.status_code == 200 and len(r.content) > 10000:
+            return r.content
+    raise Exception("rasm kelmadi")
 
 def main_menu():
     return InlineKeyboardMarkup([
         [InlineKeyboardButton("🎨 Rasm chizish", callback_data="rasm")],
-        [InlineKeyboardButton("🎬 Video yuklash", callback_data="video"),
-         InlineKeyboardButton("🎵 Musiqa yuklash", callback_data="musiqa")],
+        [InlineKeyboardButton("🎬 Video yuklash", callback_data="video"), InlineKeyboardButton("🎵 Musiqa yuklash", callback_data="musiqa")],
         [InlineKeyboardButton("🤖 AI suhbat", callback_data="ai")],
         [InlineKeyboardButton("🌐 Tarjima", callback_data="tarjima")],
     ])
@@ -62,16 +79,15 @@ async def matn(update: Update, context: ContextTypes.DEFAULT_TYPE):
         style = STYLES[mode[6:]][1]
         await update.message.reply_text("🎨 Chizilyapti, kuting...")
         prompt = tarjima(text) + ", full body, wide shot, whole scene and background clearly visible, " + style
-        url = f"https://image.pollinations.ai/prompt/{quote(prompt)}?width=1024&height=1536&model=flux&enhance=true&seed={random.randint(1,999999)}"
         try:
-            img = requests.get(url, timeout=120).content
-            await update.message.reply_photo(img)
+            img = await asyncio.to_thread(rasm_ol, prompt)
+            await update.message.reply_photo(io.BytesIO(img))
         except Exception:
             await update.message.reply_text("Xato bo‘ldi, qayta urinib ko‘ring.")
     elif mode == "ai":
         await update.message.reply_text("🤖 O‘ylanyapti...")
         try:
-            r = requests.get("https://text.pollinations.ai/" + quote("O'zbek tilida javob ber: " + text), timeout=60)
+            r = await asyncio.to_thread(requests.get, "https://text.pollinations.ai/" + quote("O'zbek tilida javob ber: " + text), timeout=60)
             await update.message.reply_text(r.text[:4000])
         except Exception:
             await update.message.reply_text("Xato bo‘ldi, qayta urinib ko‘ring.")
@@ -84,4 +100,4 @@ app = Application.builder().token(TOKEN).build()
 app.add_handler(CommandHandler("start", start))
 app.add_handler(CallbackQueryHandler(tugma))
 app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, matn))
-app.run_polling()
+app.run_polling(drop_pending_updates=True)
