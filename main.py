@@ -17,7 +17,7 @@ def tarjima(t):
         return t
 
 STYLES = {
-    "real": ("📸 Realistik", "ultra realistic photo, detailed face, 8k"),
+    "real": ("📸 Realistik", "ultra realistic photo, 8k"),
     "anime": ("🌸 Anime", "beautiful anime style, detailed"),
     "cartoon": ("🧸 Multfilm", "3d cartoon pixar style, cute"),
     "hero": ("🚀 Superqahramon", "superhero movie style, cinematic"),
@@ -61,7 +61,7 @@ async def matn(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if mode.startswith("style_"):
         style = STYLES[mode[6:]][1]
         await update.message.reply_text("🎨 Chizilyapti, kuting...")
-        prompt = tarjima(text) + ", " + style
+        prompt = tarjima(text) + ", full body, wide shot, whole scene and background clearly visible, " + style
         url = f"https://image.pollinations.ai/prompt/{quote(prompt)}?width=1024&height=1536&model=flux&enhance=true&seed={random.randint(1,999999)}"
         try:
             img = requests.get(url, timeout=120).content
