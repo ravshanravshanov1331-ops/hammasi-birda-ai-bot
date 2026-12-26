@@ -76,7 +76,7 @@ async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
         prompt = f"{text}, {style_prompt}"
         msg = await update.message.reply_text("🎨 Chizyapman, biroz kuting... (30-60 soniya)")
         try:
-            url = f"https://image.pollinations.ai/prompt/{quote(prompt)}?width=1024&height=1536&seed={random.randint(1,999999)}"
+            url = f"https://image.pollinations.ai/prompt/{quote(prompt)}?width=1024&height=1536&&model=flux&enhance=true&seed={random.randint(1,999999)}"
             r = requests.get(url, timeout=120)
             r.raise_for_status()
             await update.message.reply_photo(
